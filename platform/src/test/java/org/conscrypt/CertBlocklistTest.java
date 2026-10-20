@@ -62,6 +62,13 @@ public class CertBlocklistTest {
             + "pKKF1Yg2AmBVyljfk/xKYgeW08T6v40BJ5cvplx08TpCbl15FDAxGjzZsldN4Lg/"
             + "D2kxop1lmdnWMYe1mCbf8Mu7FcAkE2JSGmvLRQeX48SUXskNRyzpz+n0j/414TLn"
             + "MQIDAQAB";
+    // SPKI added in updated Chromium kSPKIBlockList
+    // (9e39de2881273acc225a149c72ba3e0f51424963669ab633ee1dc7df5db067b4.pem), SHA-256 =
+    // ec4ffa1ad0ac88081314b7aaffef6a91f97cd57291bb5ba686c5415f5eb4f6b6 (entry 99).
+    private static final String UPDATED_BUILT_IN_BLOCKLISTED_EC_SPKI_BASE64 =
+            "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEqrsPsGZqz88B+tUr/P1MK/LLPDSX3nOV"
+            + "DlgZth/mlQmHQcjEkUObNKBDHK/+W/m0wcjorgAB+fTcitgsWfNjnpbNbD1NsM7+"
+            + "wmw9YlF7N3YTcnQ/jordd7EAZPKr5eBQ";
     // SPKI present in both kSPKIBlockList and kKnownInterceptionList
     // (1df696f021ab1c3ace9a376b07ed7256a40214cd3396d7934087614924e2d7ef.pem),
     // SHA-256 = b13fa2e6131a888a01f3d62056fb0efbe999eb6b6e14927613e02ba8b8fb046e.
@@ -191,6 +198,22 @@ public class CertBlocklistTest {
         CertBlocklistEntry entry = fakeMetrics.entries.get(0);
         assertThat(entry.getOrigin()).isEqualTo(CertBlocklistEntry.Origin.SHA256_BUILT_IN);
         assertThat(entry.getIndex()).isEqualTo(0);
+    }
+
+    @Test
+    public void isPublicKeyBlockListed_updatedBlocklistKey_hitIsReported() throws Exception {
+        PublicKey updatedBlockedKey =
+                KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(
+                        Base64.getDecoder().decode(UPDATED_BUILT_IN_BLOCKLISTED_EC_SPKI_BASE64)));
+        FakeStatsLog fakeMetrics = new FakeStatsLog();
+        CertBlocklist blocklist =
+                new CertBlocklistImpl.Builder().loadSha256Default().setMetrics(fakeMetrics).build();
+
+        assertTrue(blocklist.isPublicKeyBlockListed(updatedBlockedKey));
+        assertThat(fakeMetrics.entries).hasSize(1);
+        CertBlocklistEntry entry = fakeMetrics.entries.get(0);
+        assertThat(entry.getOrigin()).isEqualTo(CertBlocklistEntry.Origin.SHA256_BUILT_IN);
+        assertThat(entry.getIndex()).isEqualTo(99);
     }
 
     @Test
